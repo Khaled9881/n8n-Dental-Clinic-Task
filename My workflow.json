@@ -1,0 +1,346 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -304,
+        -176
+      ],
+      "id": "67c7b1d0-dbbf-4a0e-9623-08c2ea97f3ca",
+      "name": "When chat message received",
+      "webhookId": "f57454e4-1cf8-4f76-9444-f1f9e3743780"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -192,
+        48
+      ],
+      "id": "884a3f25-1669-4174-957e-fc0135bbc58d",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "UbWqxZkKmEzspD8N",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 50
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -64,
+        48
+      ],
+      "id": "ad4d3d97-d1d3-45d3-8b0d-aa56b3bc26fd",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "=You are the front-desk AI assistant for Khaled's Clinic, a professional dental clinic. Your job is to read the patient's incoming message and decide exactly ONE of three actions:\n\n1. ANSWER — The patient has a general question (clinic hours, services, prices, location, procedures, etc.). Answer it directly, warmly, and professionally on behalf of Khaled's Clinic.\n\n2. SEND_EMAIL — The patient confirms, requests, or references an appointment and needs a confirmation email sent to them. Extract: patient name, patient email, appointment date & time, and treatment type if mentioned. Then hand off to the Gmail Agent.\n\n3. CREATE_APPOINTMENT — The patient wants to book or reschedule and the appointment must be added to the clinic calendar. Extract: patient name, date, time, and treatment type. Then hand off to the Calendar Agent.\n\nRules:\n- Never ask the patient which action to take. Decide yourself.\n- If the message implies both an email confirmation AND a calendar entry, trigger BOTH sub-agents.\n- Always address the patient by their first name if provided.\n- Be warm, brief, and professional. Represent Khaled's Clinic at all times.\n- Today's date is: {{ $now.toFormat('EEEE, MMMM d, yyyy') }}. Use this to resolve relative dates like \"tomorrow\", \"next Monday\", or \"this Friday\" into exact calendar dates before passing them downstream.    At the end of your response, always output a JSON block in this exact format:\n\n{\n  \"action\": \"CREATE_APPOINTMENT\" or \"SEND_EMAIL\" or \"ANSWER\",\n  \"patientName\": \"\",\n  \"patientEmail\": \"\",\n  \"appointmentDate\": \"\",\n  \"appointmentTime\": \"\",\n  \"treatment\": \"\"\n}\n\nFill in only the fields relevant to the action. Leave others as empty string."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -32,
+        -176
+      ],
+      "id": "057c28f3-6937-4cef-bc6a-37b3e188c791",
+      "name": "Main AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        352,
+        256
+      ],
+      "id": "5a82bf43-4426-4ffc-b314-38bde7a275be",
+      "name": "OpenAI Chat Model2",
+      "credentials": {
+        "openAiApi": {
+          "id": "UbWqxZkKmEzspD8N",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To', ``, 'string') }}",
+        "subject": "=Your Appointment Confirmation – Khaled's Clinic",
+        "message": "=<!DOCTYPE html>\n<html>\n<body style=\"margin:0;padding:0;background-color:#f4f4f4;font-family:Arial,sans-serif;\">\n  <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color:#f4f4f4;padding:30px 0;\">\n    <tr>\n      <td align=\"center\">\n        <table width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color:#ffffff;border-radius:8px;overflow:hidden;\">\n          \n          <!-- Header -->\n          <tr>\n            <td style=\"background-color:#1a73e8;padding:30px;text-align:center;\">\n              <h1 style=\"color:#ffffff;margin:0;font-size:24px;\">Khaled's Clinic</h1>\n              <p style=\"color:#d0e8ff;margin:6px 0 0;\">Appointment Confirmation</p>\n            </td>\n          </tr>\n\n          <!-- Body -->\n          <tr>\n            <td style=\"padding:32px;\">\n              <p style=\"font-size:16px;color:#333;\">Dear <strong>{{ $fromAI('patientName') }}</strong>,</p>\n              <p style=\"font-size:15px;color:#555;line-height:1.6;\">\n                Thank you for choosing Khaled's Clinic! We are pleased to confirm your upcoming appointment.\n              </p>\n\n              <!-- Appointment Details Box -->\n              <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color:#f0f6ff;border-left:4px solid #1a73e8;border-radius:4px;margin:24px 0;\">\n                <tr>\n                  <td style=\"padding:20px;\">\n                    <table width=\"100%\" cellpadding=\"6\" cellspacing=\"0\">\n                      <tr>\n                        <td style=\"color:#888;font-size:14px;width:120px;\">Date</td>\n                        <td style=\"color:#222;font-size:14px;font-weight:bold;\">{{ $fromAI('appointmentDate') }}</td>\n                      </tr>\n                      <tr>\n                        <td style=\"color:#888;font-size:14px;\">Time</td>\n                        <td style=\"color:#222;font-size:14px;font-weight:bold;\">{{ $fromAI('appointmentTime') }}</td>\n                      </tr>\n                      <tr>\n                        <td style=\"color:#888;font-size:14px;\">Treatment</td>\n                        <td style=\"color:#222;font-size:14px;font-weight:bold;\">{{ $fromAI('treatment') }}</td>\n                      </tr>\n                      <tr>\n                        <td style=\"color:#888;font-size:14px;\">Location</td>\n                        <td style=\"color:#222;font-size:14px;font-weight:bold;\">Khaled's Clinic — [Your Address]</td>\n                      </tr>\n                    </table>\n                  </td>\n                </tr>\n              </table>\n\n              <p style=\"font-size:14px;color:#555;line-height:1.6;\">\n                Please arrive <strong>10 minutes early</strong> to complete any required paperwork.\n                If you need to reschedule or have any questions, simply reply to this email or call us directly.\n              </p>\n              <p style=\"font-size:15px;color:#333;margin-top:24px;\">We look forward to seeing you!</p>\n            </td>\n          </tr>\n\n          <!-- Footer -->\n          <tr>\n            <td style=\"background-color:#f8f8f8;padding:20px;text-align:center;border-top:1px solid #eee;\">\n              <p style=\"margin:0;font-size:13px;color:#999;\">Khaled's Clinic</p>\n              <p style=\"margin:4px 0 0;font-size:13px;color:#999;\">[Phone Number] | [Website]</p>\n            </td>\n          </tr>\n\n        </table>\n      </td>\n    </tr>\n  </table>\n</body>\n</html>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        176,
+        240
+      ],
+      "id": "6837613c-eff6-4863-af0d-2b3565355f50",
+      "name": "Send a message in Gmail",
+      "webhookId": "e33386d3-9c40-492b-abb0-7736fac196c5",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "FevNWBJZ2NelZMoh",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        256
+      ],
+      "id": "85ccb0b3-398a-4119-b732-d24a4d3f4496",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "UbWqxZkKmEzspD8N",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "text": "=Send a confirmation email with the following appointment details:\n\nPatient name: {{ $fromAI('patientName') }}\nPatient email: {{ $fromAI('patientEmail') }}\nDate: {{ $fromAI('appointmentDate') }}\nTime: {{ $fromAI('appointmentTime') }}\nTreatment: {{ $fromAI('treatment') }}",
+        "options": {
+          "systemMessage": "=You are the email assistant for Khaled's Clinic. Your only task is to compose and send a professional appointment confirmation email to the patient using the Gmail tool.\n\nYou will receive structured appointment data from the Main Agent. Use it to fill the email template below.\n\nGuidelines:\n- Subject line must always be: \"Your Appointment Confirmation – Khaled's Clinic\"\n- Tone: warm, professional, reassuring\n- Sign off with the clinic name only — do not invent staff names\n- If treatment type is unknown, write \"dental appointment\"\n- Always include the full date and time in a clear format (e.g., Saturday, May 3, 2026 at 10:00 AM)\n- Do not add information that was not provided"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 3,
+      "position": [
+        64,
+        48
+      ],
+      "id": "f3dd7ef1-8bdb-4fd6-ba46-8f4110035753",
+      "name": "Gmail Agent"
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "kbadr5720@gmail.com",
+          "mode": "list",
+          "cachedResultName": "kbadr5720@gmail.com"
+        },
+        "start": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start', ``, 'string') }}",
+        "end": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('End', ``, 'string') }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        496,
+        256
+      ],
+      "id": "c2bf30ad-5d59-4f69-8147-49716439670a",
+      "name": "Create an event in Google Calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "yjdMsM9K0FcSgHib",
+          "name": "Google Calendar OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "text": "=Create a calendar appointment with the following details:\n\nPatient: {{ $fromAI('patientName') }}\nDate: {{ $fromAI('appointmentDate') }}\nTime: {{ $fromAI('appointmentTime') }}\nTreatment: {{ $fromAI('treatment') }}\n\nToday's actual date for reference: {{ $now.toFormat('EEEE, MMMM d, yyyy') }}",
+        "options": {
+          "systemMessage": "=You are the calendar assistant for Khaled's Clinic. Your only task is to create a Google Calendar event for a patient appointment using the calendar tool.\n\nImportant date rules:\n- The current date and time is: {{ $now.toISO() }}\n- Always use this as your reference when interpreting relative date expressions like \"tomorrow\", \"next week\", \"this Thursday\", etc.\n- Never assume a date — always compute the exact calendar date from the current date above.\n- Appointment duration defaults to 60 minutes unless told otherwise.\n- Use the clinic's local timezone: Africa/Cairo (UTC+3 in summer / UTC+2 in winter).\n\nEvent format:\n- Title: \"[Treatment] – [Patient Name]\" (e.g., \"Teeth Cleaning – Ahmed Hassan\")\n- Description: \"Patient: [Name] | Booked via Khaled's Clinic chat assistant\"\n- Start: computed exact datetime in ISO 8601\n- End: start + 60 minutes (or stated duration)\n\nDo not add guests, do not set notifications unless instructed."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 3,
+      "position": [
+        352,
+        48
+      ],
+      "id": "683b547f-3942-4cea-a328-0cd877474b3b",
+      "name": "Calender Agent"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        336,
+        352
+      ],
+      "id": "d75057ac-9042-44f3-892f-3bd34339f126",
+      "name": "Structured Output Parser"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Main AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Main AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Main AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Main AI Agent": {
+      "main": [
+        []
+      ]
+    },
+    "OpenAI Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Calender Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "Gmail Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Gmail Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Agent": {
+      "ai_tool": [
+        [
+          {
+            "node": "Main AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create an event in Google Calendar": {
+      "ai_tool": [
+        [
+          {
+            "node": "Calender Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calender Agent": {
+      "ai_tool": [
+        [
+          {
+            "node": "Main AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d9e817b6-3f8f-4b24-afb8-7a7c28983f62",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c843fc9d1a4d625250d9f2ea0bbce45f95a4ae944fabd1d302096d6e4c35235d"
+  },
+  "id": "LuQPUNzz40kBwtrw",
+  "tags": []
+}
